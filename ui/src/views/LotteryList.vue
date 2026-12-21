@@ -225,7 +225,7 @@ const onParticipantsModalClose = () => {
     <template #actions>
       <VButton
         v-permission="['plugin:lottery:manage']"
-        type="secondary"
+        color="secondary"
         @click="editingModal = true"
       >
         <template #icon>
@@ -238,7 +238,7 @@ const onParticipantsModalClose = () => {
   <div class="m-0 md:m-4">
     <VCard :body-class="['!p-0']">
       <template #header>
-        <div class="block w-full bg-gray-50 px-4 py-3">
+        <div class="lottery-list-header block w-full px-4 py-3">
           <div
             class="relative flex flex-col flex-wrap items-start gap-4 sm:flex-row sm:items-center"
           >
@@ -255,7 +255,7 @@ const onParticipantsModalClose = () => {
             <div class="flex w-full flex-1 items-center sm:w-auto">
               <SearchInput v-if="!selectedLotteryNames.length" v-model="keyword" />
               <VSpace v-else>
-                <VButton type="danger" @click="handleDeleteInBatch">
+                <VButton color="danger" @click="handleDeleteInBatch">
                   删除
                 </VButton>
               </VSpace>
@@ -295,13 +295,13 @@ const onParticipantsModalClose = () => {
               />
               <div class="flex flex-row gap-2">
                 <div
-                  class="group cursor-pointer rounded p-1 hover:bg-gray-200"
+                  class="lottery-refresh-btn group cursor-pointer p-1"
                   @click="refetch()"
                 >
                   <IconRefreshLine
                     v-tooltip="'刷新'"
-                    :class="{ 'animate-spin text-gray-900': isFetching }"
-                    class="h-4 w-4 text-gray-600 group-hover:text-gray-900"
+                    :class="{ 'animate-spin lottery-refresh-icon--active': isFetching }"
+                    class="lottery-refresh-icon h-4 w-4"
                   />
                 </div>
               </div>
@@ -314,10 +314,10 @@ const onParticipantsModalClose = () => {
         <VEmpty message="你可以尝试刷新或者新建抽奖活动" title="当前没有抽奖活动">
           <template #actions>
             <VSpace>
-              <VButton @click="refetch"> 刷新 </VButton>
+              <VButton @click="refetch()"> 刷新 </VButton>
               <VButton
                 v-permission="['plugin:lottery:manage']"
-                type="secondary"
+                color="secondary"
                 @click="editingModal = true"
               >
                 <template #icon>
@@ -365,3 +365,28 @@ const onParticipantsModalClose = () => {
     </VCard>
   </div>
 </template>
+
+<style scoped>
+@layer halo-plugins.lottery {
+  .lottery-list-header {
+    background-color: var(--ui-color-surface-subtle);
+  }
+
+  .lottery-refresh-btn {
+    border-radius: var(--ui-radius-sm);
+  }
+
+  .lottery-refresh-btn:hover {
+    background-color: var(--ui-color-surface-hover);
+  }
+
+  .lottery-refresh-icon {
+    color: var(--ui-color-foreground-secondary);
+  }
+
+  .lottery-refresh-btn:hover .lottery-refresh-icon,
+  .lottery-refresh-icon--active {
+    color: var(--ui-color-foreground);
+  }
+}
+</style>

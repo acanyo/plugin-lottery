@@ -2,7 +2,6 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { Toast, VAlert, VButton, VModal, VSpace } from "@halo-dev/components";
 import { consoleApiClient } from "@halo-dev/api-client";
-import { cloneDeep } from "lodash-es";
 import type { LotteryActivity, RedisConfigStatus } from "@/api/generated";
 import { lotteryActivityApi, lotteryConsoleApi } from "@/api";
 import { submitForm } from "@formkit/core";
@@ -35,6 +34,20 @@ interface ManualWinnerCandidate {
   displayName: string;
   username?: string;
   email?: string;
+}
+
+function cloneDeep<T>(value: T): T {
+  if (value === null || typeof value !== "object") {
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => cloneDeep(item)) as T;
+  }
+  const cloned: Record<string, unknown> = {};
+  for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+    cloned[key] = cloneDeep(entry);
+  }
+  return cloned as T;
 }
 
 const props = withDefaults(
@@ -76,7 +89,7 @@ const formState = ref<LotteryActivity>({
   },
 });
 
-const modal = ref<InstanceType<typeof VModal> | null>(null);
+const visible = ref(true);
 const saving = ref(false);
 const redisStatus = ref<RedisConfigStatus>();
 const users = ref<ManualWinnerCandidate[]>([]);
@@ -138,7 +151,7 @@ const effectiveRedisEndpoint = computed(() => {
   return `${config.host}:${config.port}`;
 });
 
-const instantLotteryAlertType = computed(() => {
+const instantLotteryAlertColor = computed(() => {
   return instantLotteryAvailable.value ? "success" : "warning";
 });
 
@@ -222,7 +235,7 @@ const handleSaveLottery = async () => {
         lotteryActivity: payload,
       });
     }
-    modal.value?.close();
+    visible.value = false;
     Toast.success("保存成功");
   } catch (error) {
     console.error("Failed to save lottery", error);
@@ -352,7 +365,11 @@ const hydratePrizeManualWinners = (lottery?: LotteryActivity) => {
 };
 
 const sanitizePrizes = (prizes: EditablePrize[]) => {
-  return prizes.map(({ manualWinners: _manualWinners, ...prize }) => prize);
+  return prizes.map((prize) => {
+    const rest = { ...prize };
+    delete rest.manualWinners;
+    return rest;
+  });
 };
 
 const buildManualAssignments = (prizes: EditablePrize[]): ManualAssignment[] => {
@@ -438,7 +455,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <VModal ref="modal" :title="modalTitle" :width="600" @close="emit('close')">
+  <VModal v-model:visible="visible" :title="modalTitle" :width="600" @close="emit('close')">
     <FormKit
       id="lottery-form"
       type="form"
@@ -473,7 +490,7 @@ onMounted(() => {
       />
       <div v-if="isInstantLottery" class="formkit-outer">
         <VAlert
-          :type="instantLotteryAlertType"
+          :color="instantLotteryAlertColor"
           title="即时开奖依赖 Redis"
           :description="instantLotteryAlertDescription"
           :closable="false"
@@ -496,7 +513,7 @@ onMounted(() => {
       <!-- 时间设置 -->
       <div class="formkit-outer">
         <VAlert
-          type="info"
+          color="info"
           title="时间说明"
           description="开始时间到结束时间为参与时间窗口。开奖时间留空则在结束时间自动开奖，也可设置晚于结束时间延迟开奖。"
           :closable="false"
@@ -555,7 +572,7 @@ onMounted(() => {
         <div class="formkit-label">奖品设置</div>
         <VAlert
           v-if="formState.spec?.lotteryType === 'SCHEDULED'"
-          type="info"
+          color="info"
           title="可在下方为每个奖品指定中奖人"
           description="定时开奖支持按奖品数量指定中奖人。未指定的名额会在开奖时继续走随机抽取。"
           :closable="false"
@@ -563,12 +580,12 @@ onMounted(() => {
         />
         <div
           v-if="isInstantLottery"
-          class="mb-3 rounded-md p-3 text-sm"
-          :class="isProbabilityExceeded ? 'bg-red-50 text-red-600' : 'bg-gray-50 text-gray-600'"
+          class="lottery-probability-summary mb-3 p-3 text-sm"
+          :class="{ 'lottery-probability-summary--error': isProbabilityExceeded }"
         >
           <div class="flex items-center justify-between">
             <span>已设置概率总和：</span>
-            <span class="font-medium" :class="isProbabilityExceeded ? 'text-red-600' : ''">
+            <span class="font-medium" :class="{ 'lottery-probability-error-text': isProbabilityExceeded }">
               {{ totalProbability }}%
             </span>
           </div>
@@ -576,13 +593,13 @@ onMounted(() => {
             <span>谢谢参与概率：</span>
             <span class="font-medium">{{ noPrizeProbability }}%</span>
           </div>
-          <div v-if="isProbabilityExceeded" class="mt-2 text-red-600 font-medium">
+          <div v-if="isProbabilityExceeded" class="mt-2 font-medium lottery-probability-error-text">
             ⚠️ 概率总和超过 100%，请调整各奖品概率
           </div>
         </div>
         <VAlert
           v-else-if="formState.spec?.lotteryType === 'SCHEDULED'"
-          type="info"
+          color="info"
           title="定时开奖按奖品数量抽取"
           description="手动开奖和自动开奖都会按奖品数量从参与者中随机抽取，中奖概率配置不会参与计算。"
           :closable="false"
@@ -641,15 +658,15 @@ onMounted(() => {
         />
         <div
           v-if="formState.spec?.lotteryType === 'SCHEDULED'"
-          class="rounded-xl border border-orange-200 bg-orange-50 p-4"
+          class="lottery-manual-box p-4"
         >
-          <div class="mb-2 text-sm font-medium text-orange-900">指定中奖人</div>
-          <p class="mb-3 text-xs leading-6 text-orange-700">
+          <div class="lottery-manual-box__title mb-2 text-sm font-medium">指定中奖人</div>
+          <p class="lottery-manual-box__desc mb-3 text-xs leading-6">
             可直接从后台用户里指定。未参与的用户如果被指定，开奖时会自动补录为参与者。
           </p>
           <VAlert
             v-if="loadingUsers"
-            type="info"
+            color="info"
             title="正在加载用户列表"
             description="稍候即可为当前奖品指定中奖人。"
             :closable="false"
@@ -657,7 +674,7 @@ onMounted(() => {
           />
           <VAlert
             v-else-if="!users.length"
-            type="warning"
+            color="warning"
             title="暂无可选用户"
             description="当前没有可指定的后台用户。"
             :closable="false"
@@ -688,14 +705,47 @@ onMounted(() => {
           <VButton
             :loading="saving"
             :disabled="saving"
-            type="secondary"
+            color="secondary"
             @click="handleSubmit"
           >
             提交
           </VButton>
         </VSpace>
-        <VButton @click="modal?.close()"> 关闭 </VButton>
+        <VButton @click="visible = false"> 关闭 </VButton>
       </div>
     </template>
   </VModal>
 </template>
+
+<style scoped>
+@layer halo-plugins.lottery {
+  .lottery-probability-summary {
+    border-radius: var(--ui-radius-md);
+    background-color: var(--ui-color-surface-subtle);
+    color: var(--ui-color-foreground-secondary);
+  }
+
+  .lottery-probability-summary--error {
+    background-color: var(--ui-color-danger-soft);
+    color: var(--ui-color-danger-strong);
+  }
+
+  .lottery-probability-error-text {
+    color: var(--ui-color-danger-strong);
+  }
+
+  .lottery-manual-box {
+    border-radius: var(--ui-radius-xl);
+    border: 1px solid color-mix(in oklab, var(--ui-color-warning) 35%, var(--ui-color-border));
+    background-color: var(--ui-color-warning-soft);
+  }
+
+  .lottery-manual-box__title {
+    color: var(--ui-color-warning-strong);
+  }
+
+  .lottery-manual-box__desc {
+    color: var(--ui-color-foreground-secondary);
+  }
+}
+</style>

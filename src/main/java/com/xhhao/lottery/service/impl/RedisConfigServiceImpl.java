@@ -1,7 +1,5 @@
 package com.xhhao.lottery.service.impl;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.xhhao.lottery.service.RedisConfigService;
 import io.lettuce.core.RedisClient;
 import io.lettuce.core.RedisURI;
@@ -14,6 +12,9 @@ import reactor.core.publisher.Mono;
 import run.halo.app.extension.ConfigMap;
 import run.halo.app.extension.ReactiveExtensionClient;
 import run.halo.app.plugin.ReactiveSettingFetcher;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -33,7 +34,7 @@ public class RedisConfigServiceImpl implements RedisConfigService {
 
     private final ReactiveExtensionClient client;
     private final ReactiveSettingFetcher settingFetcher;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper = JsonMapper.builder().build();
 
     @Value("${spring.data.redis.host:}")
     private String haloRedisHost;
@@ -125,7 +126,7 @@ public class RedisConfigServiceImpl implements RedisConfigService {
     private String serializePluginConfig(PluginRedisConfig config) {
         try {
             return objectMapper.writeValueAsString(config);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("序列化 Redis 配置失败", e);
         }
     }
@@ -209,8 +210,8 @@ public class RedisConfigServiceImpl implements RedisConfigService {
             }
 
             var redisClient = RedisClient.create(buildRedisUri(config));
-            redisClient.setDefaultTimeout(Duration.ofSeconds(3));
             var connection = redisClient.connect();
+            connection.setTimeout(Duration.ofSeconds(3));
             cachedConnection = new CachedConnection(config, redisClient, connection);
             return cachedConnection;
         }
@@ -231,11 +232,11 @@ public class RedisConfigServiceImpl implements RedisConfigService {
         return Mono.defer(() -> {
             long start = System.currentTimeMillis();
             var redisClient = RedisClient.create(buildRedisUri(config));
-            redisClient.setDefaultTimeout(Duration.ofSeconds(3));
             StatefulRedisConnection<String, String> connection = null;
 
             try {
                 connection = redisClient.connect();
+                connection.setTimeout(Duration.ofSeconds(3));
                 var finalConnection = connection;
                 return Mono.fromFuture(finalConnection.async().ping().toCompletableFuture())
                     .timeout(Duration.ofSeconds(3))

@@ -1,4 +1,6 @@
-export const deleteNode = (nodeType: string, editor: any) => {
+import type { Editor } from "@halo-dev/richtext-editor";
+
+export const deleteNode = (nodeType: string, editor: Editor) => {
   const { state } = editor;
   const $pos = state.selection.$anchor;
   let done = false;
@@ -7,15 +9,16 @@ export const deleteNode = (nodeType: string, editor: any) => {
     for (let d = $pos.depth; d > 0; d--) {
       const node = $pos.node(d);
       if (node.type.name === nodeType) {
-        if (editor.dispatchTransaction)
-          editor.dispatchTransaction(
+        if (editor.view?.dispatch)
+          editor.view.dispatch(
             state.tr.delete($pos.before(d), $pos.after(d)).scrollIntoView()
           );
         done = true;
       }
     }
   } else {
-    const node = state.selection.node;
+    const selection = state.selection as { node?: { type: { name: string } } };
+    const node = selection.node;
     if (node && node.type.name === nodeType) {
       editor.chain().deleteSelection().run();
       done = true;
@@ -27,8 +30,8 @@ export const deleteNode = (nodeType: string, editor: any) => {
     if (pos) {
       const node = state.tr.doc.nodeAt(pos);
       if (node && node.type.name === nodeType) {
-        if (editor.dispatchTransaction)
-          editor.dispatchTransaction(state.tr.delete(pos, pos + node.nodeSize));
+        if (editor.view?.dispatch)
+          editor.view.dispatch(state.tr.delete(pos, pos + node.nodeSize));
         done = true;
       }
     }

@@ -11,9 +11,10 @@ import {
   VEntityContainer,
   VEntity,
   VEntityField,
+  VTag,
 } from "@halo-dev/components";
 import { lotteryUcApi, lotteryActivityApi } from "@/api";
-import type { LotteryParticipant, LotteryActivity } from "@/api/generated";
+import type { LotteryParticipant } from "@/api/generated";
 import { utils } from "@halo-dev/ui-shared";
 import RiGiftLine from "~icons/ri/gift-line";
 
@@ -54,7 +55,7 @@ const {
       .filter(name => !activityTitleMap.value[name]);
     
     // 批量查询活动标题
-    for (const name of [...new Set(missingActivityNames)]) {
+    for (const name of new Set(missingActivityNames)) {
       try {
         const { data: activity } = await lotteryActivityApi.getLotteryActivity({ name });
         if (activity?.spec?.title) {
@@ -88,17 +89,17 @@ const getActivityTitle = (item: LotteryParticipant) => {
   <div class="m-0 md:m-4">
     <VCard :body-class="['!p-0']">
       <template #header>
-        <div class="block w-full bg-gray-50 px-4 py-3">
+        <div class="lottery-winnings-header block w-full px-4 py-3">
           <div class="flex items-center justify-between">
-            <span class="text-sm text-gray-600">共 {{ total }} 条中奖记录</span>
+            <span class="lottery-winnings-summary text-sm">共 {{ total }} 条中奖记录</span>
             <div
-              class="group cursor-pointer rounded p-1 hover:bg-gray-200"
+              class="lottery-winnings-refresh group cursor-pointer p-1"
               @click="refetch()"
             >
               <IconRefreshLine
                 v-tooltip="'刷新'"
-                :class="{ 'animate-spin text-gray-900': isFetching }"
-                class="h-4 w-4 text-gray-600 group-hover:text-gray-900"
+                :class="{ 'animate-spin lottery-winnings-refresh-icon--active': isFetching }"
+                class="lottery-winnings-refresh-icon h-4 w-4"
               />
             </div>
           </div>
@@ -115,9 +116,9 @@ const getActivityTitle = (item: LotteryParticipant) => {
               <VEntityField>
                 <template #description>
                   <div class="flex items-center gap-2">
-                    <span class="rounded bg-amber-100 px-2 py-0.5 text-sm font-medium text-amber-700">
+                    <VTag color="warning" variant="soft" size="sm">
                       🎁 {{ item.spec?.prizeName }}
-                    </span>
+                    </VTag>
                   </div>
                 </template>
               </VEntityField>
@@ -125,14 +126,14 @@ const getActivityTitle = (item: LotteryParticipant) => {
             <template #end>
               <VEntityField>
                 <template #description>
-                  <span class="text-xs text-gray-500">
+                  <span class="lottery-winnings-meta text-xs">
                     活动: {{ getActivityTitle(item) }}
                   </span>
                 </template>
               </VEntityField>
               <VEntityField>
                 <template #description>
-                  <span class="truncate text-xs tabular-nums text-gray-500">
+                  <span class="lottery-winnings-meta truncate text-xs tabular-nums">
                     {{ utils.date.format(item.spec?.winTime) }}
                   </span>
                 </template>
@@ -155,3 +156,36 @@ const getActivityTitle = (item: LotteryParticipant) => {
     </VCard>
   </div>
 </template>
+
+<style scoped>
+@layer halo-plugins.lottery {
+  .lottery-winnings-header {
+    background-color: var(--ui-color-surface-subtle);
+  }
+
+  .lottery-winnings-summary {
+    color: var(--ui-color-foreground-secondary);
+  }
+
+  .lottery-winnings-meta {
+    color: var(--ui-color-foreground-muted);
+  }
+
+  .lottery-winnings-refresh {
+    border-radius: var(--ui-radius-sm);
+  }
+
+  .lottery-winnings-refresh:hover {
+    background-color: var(--ui-color-surface-hover);
+  }
+
+  .lottery-winnings-refresh-icon {
+    color: var(--ui-color-foreground-secondary);
+  }
+
+  .lottery-winnings-refresh:hover .lottery-winnings-refresh-icon,
+  .lottery-winnings-refresh-icon--active {
+    color: var(--ui-color-foreground);
+  }
+}
+</style>

@@ -68,108 +68,100 @@ const lotteryName = computed({
 </template>
 
 <style>
-.lottery-card-editor-wrapper {
-  --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0
-    var(--tw-ring-offset-width) var(--tw-ring-offset-color);
-  --tw-ring-shadow: var(--tw-ring-inset) 0 0 0
-    calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color);
-  box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow),
-    var(--tw-shadow, 0 0 #0000);
-  --tw-ring-opacity: 1;
-  --tw-ring-color: rgb(229 231 235 / var(--tw-ring-opacity));
-  border-radius: 8px;
-  overflow: hidden;
-  margin: 0.75em 0;
-}
+@layer halo-plugins.lottery {
+  .lottery-card-editor-wrapper {
+    border: 1px solid var(--ui-color-border);
+    border-radius: var(--ui-radius-lg);
+    overflow: hidden;
+    margin: 0.75em 0;
+    background: var(--ui-color-surface);
+  }
 
-.lottery-card-editor-wrapper--selected {
-  --tw-ring-offset-shadow: var(--tw-ring-inset) 0 0 0
-    var(--tw-ring-offset-width) var(--tw-ring-offset-color);
-  --tw-ring-shadow: var(--tw-ring-inset) 0 0 0
-    calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);
-  box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow),
-    var(--tw-shadow, 0 0 #0000);
-  --tw-ring-color: inherit;
-}
+  .lottery-card-editor-wrapper--selected {
+    border-color: var(--ui-color-ring);
+    box-shadow: 0 0 0 2px var(--ui-color-ring);
+  }
 
-.lottery-card-nav {
-  border-bottom: 1px #e7e7e7 solid;
-  display: flex;
-  padding: 8px 12px;
-  align-items: center;
-  background: #fafafa;
-}
+  .lottery-card-nav {
+    border-bottom: 1px solid var(--ui-color-border);
+    display: flex;
+    padding: 8px 12px;
+    align-items: center;
+    background: var(--ui-color-surface-subtle);
+  }
 
-.lottery-card-nav-start {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  color: #374151;
-}
+  .lottery-card-nav-start {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--ui-color-foreground);
+  }
 
-.lottery-card-nav-icon {
-  width: 18px;
-  height: 18px;
-  color: #f43f5e;
-}
+  .lottery-card-nav-icon {
+    width: 18px;
+    height: 18px;
+    color: var(--ui-color-danger);
+  }
 
-.lottery-card-nav-end {
-  justify-content: flex-end;
-}
+  .lottery-card-nav-end {
+    justify-content: flex-end;
+  }
 
-.lottery-card-preview {
-  padding: 12px;
-  background: transparent;
-  min-height: 100px;
-}
+  .lottery-card-preview {
+    padding: 12px;
+    background: transparent;
+    min-height: 100px;
+  }
 
-/* 编辑器中覆盖 lottery-card 的白色背景 */
-.lottery-card-preview .lottery-body,
-.lottery-card-preview-content .lottery-body {
-  background: transparent !important;
-}
+  /* 编辑器中覆盖 lottery-card 的白色背景 */
+  .lottery-card-preview .lottery-body,
+  .lottery-card-preview-content .lottery-body {
+    background: transparent !important;
+  }
 
-.lottery-card-preview .lottery-card,
-.lottery-card-preview-content .lottery-card {
-  background: transparent !important;
-  box-shadow: none !important;
-}
+  .lottery-card-preview .lottery-card,
+  .lottery-card-preview-content .lottery-card {
+    background: transparent !important;
+    box-shadow: none !important;
+  }
 
-/* 覆盖奖品区域背景 */
-.lottery-card-preview .lottery-prize,
-.lottery-card-preview-content .lottery-prize {
-  background: rgba(249, 250, 251, 0.5) !important;
-}
+  /* 覆盖奖品区域背景 */
+  .lottery-card-preview .lottery-prize,
+  .lottery-card-preview-content .lottery-prize {
+    background: var(--ui-color-surface-subtle) !important;
+    border-color: var(--ui-color-border) !important;
+  }
 
-/* 覆盖结果框背景 */
-.lottery-card-preview .draw__result-box,
-.lottery-card-preview-content .draw__result-box {
-  background: rgba(255, 255, 255, 0.8) !important;
-}
+  /* 覆盖结果框背景 */
+  .lottery-card-preview .draw__result-box,
+  .lottery-card-preview-content .draw__result-box {
+    background: var(--ui-color-surface) !important;
+  }
 
-/* 覆盖 markdown-body 对 img 的白色背景 */
-.lottery-card-preview img,
-.lottery-card-preview-content img,
-.lottery-card-editor-wrapper img {
-  background-color: transparent !important;
-  background: transparent !important;
-}
+  /* 覆盖 markdown-body 对 img 的白色背景 */
+  .lottery-card-preview img,
+  .lottery-card-preview-content img,
+  .lottery-card-editor-wrapper img {
+    background-color: transparent !important;
+    background: transparent !important;
+  }
 
-.lottery-card-preview-content {
-  display: block;
-}
+  .lottery-card-preview-content {
+    display: block;
+  }
 
-.lottery-card-preview-content lottery-card {
-  display: block;
-}
+  .lottery-card-preview-content lottery-card {
+    display: block;
+  }
 
-.lottery-select-wrapper {
-  min-width: 200px;
-}
+  .lottery-select-wrapper {
+    min-width: 200px;
+  }
 
-.lottery-select-input {
-  font-size: 14px;
+  .lottery-select-input {
+    font-size: 14px;
+  }
 }
 </style>

@@ -46,13 +46,13 @@ const stateConfig = computed(() => {
   const state = props.lottery.status?.state;
   switch (state) {
     case "RUNNING":
-      return { state: "success" as const, text: "进行中", animate: true };
+      return { color: "success" as const, text: "进行中", animate: true };
     case "DRAWN":
-      return { state: "default" as const, text: "已开奖", animate: false };
+      return { color: "default" as const, text: "已开奖", animate: false };
     case "ENDED":
-      return { state: "warning" as const, text: "已结束", animate: false };
+      return { color: "warning" as const, text: "已结束", animate: false };
     default:
-      return { state: "default" as const, text: "待开始", animate: false };
+      return { color: "default" as const, text: "待开始", animate: false };
   }
 });
 
@@ -96,14 +96,14 @@ const handleDraw = async () => {
     <template #end>
       <VEntityField>
         <template #description>
-          <span class="text-xs text-gray-500">
+          <span class="lottery-item-meta text-xs">
             {{ lotteryTypeMap[lottery.spec?.lotteryType || "SCHEDULED"] }}
           </span>
         </template>
       </VEntityField>
       <VEntityField>
         <template #description>
-          <span class="text-xs text-gray-500">
+          <span class="lottery-item-meta text-xs">
             {{ participationTypeMap[lottery.spec?.participationType || "NONE"] }}
           </span>
         </template>
@@ -111,7 +111,7 @@ const handleDraw = async () => {
       <VEntityField>
         <template #description>
           <VStatusDot
-            :state="stateConfig.state"
+            :color="stateConfig.color"
             :animate="stateConfig.animate"
             :text="stateConfig.text"
           />
@@ -119,19 +119,19 @@ const handleDraw = async () => {
       </VEntityField>
       <VEntityField v-if="lottery.metadata?.deletionTimestamp">
         <template #description>
-          <VStatusDot v-tooltip="'删除中'" state="warning" text="删除中" />
+          <VStatusDot v-tooltip="'删除中'" color="warning" text="删除中" />
         </template>
       </VEntityField>
       <VEntityField>
         <template #description>
-          <span class="text-xs text-gray-500">
+          <span class="lottery-item-meta text-xs">
             参与: {{ lottery.status?.participantCount || 0 }} 人
           </span>
         </template>
       </VEntityField>
       <VEntityField>
         <template #description>
-          <span class="truncate text-xs tabular-nums text-gray-500">
+          <span class="lottery-item-meta truncate text-xs tabular-nums">
             {{ utils.date.format(lottery.metadata?.creationTimestamp) }}
           </span>
         </template>
@@ -153,3 +153,11 @@ const handleDraw = async () => {
     </template>
   </VEntity>
 </template>
+
+<style scoped>
+@layer halo-plugins.lottery {
+  .lottery-item-meta {
+    color: var(--ui-color-foreground-muted);
+  }
+}
+</style>

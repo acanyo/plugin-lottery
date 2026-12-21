@@ -199,14 +199,14 @@ const effectiveSourceText = computed(() => {
   }
 });
 
-const effectiveSourceState = computed(() => {
+const effectiveSourceColor = computed(() => {
   switch (status.value?.effectiveSource) {
     case "PLUGIN":
-      return "success";
+      return "success" as const;
     case "HALO":
-      return "default";
+      return "default" as const;
     default:
-      return "default";
+      return "default" as const;
   }
 });
 
@@ -248,25 +248,25 @@ watch(
     <VCard :body-class="['!p-0']">
       <div class="space-y-4 p-5">
         <VAlert
-          :type="status.instantLotteryAvailable ? 'success' : 'warning'"
+          :color="status.instantLotteryAvailable ? 'success' : 'warning'"
           title="提示"
           :description="status.message"
           :closable="false"
         />
 
-        <div class="space-y-1 rounded-md border border-gray-100 bg-gray-50 px-4 py-3">
+        <div class="redis-panel space-y-1 px-4 py-3">
           <div class="flex items-start gap-3 py-2 text-sm">
-            <span class="w-24 shrink-0 text-gray-600">当前生效来源</span>
-            <VStatusDot :state="effectiveSourceState" :text="effectiveSourceText" />
+            <span class="redis-label w-24 shrink-0">当前生效来源</span>
+            <VStatusDot :color="effectiveSourceColor" :text="effectiveSourceText" />
           </div>
           <div class="flex items-start gap-3 py-2 text-sm">
-            <span class="w-24 shrink-0 text-gray-600">当前连接</span>
-            <span class="font-medium text-gray-900">{{ effectiveEndpoint }}</span>
+            <span class="redis-label w-24 shrink-0">当前连接</span>
+            <span class="redis-value font-medium">{{ effectiveEndpoint }}</span>
           </div>
           <div class="flex items-start gap-3 py-2 text-sm">
-            <span class="w-24 shrink-0 text-gray-600">即时开奖</span>
+            <span class="redis-label w-24 shrink-0">即时开奖</span>
             <VStatusDot
-              :state="status.instantLotteryAvailable ? 'success' : 'warning'"
+              :color="status.instantLotteryAvailable ? 'success' : 'warning'"
               :text="status.instantLotteryAvailable ? '可启用' : '建议禁用'"
             />
           </div>
@@ -274,13 +274,13 @@ watch(
 
         <div
           v-if="lastTestResult"
-          class="rounded-md border border-gray-100 bg-gray-50 px-4 py-3 text-sm"
+          class="redis-panel px-4 py-3 text-sm"
         >
-          <div class="font-medium text-gray-900">
+          <div class="redis-value font-medium">
             {{ lastTestResult.success ? "最近一次测试成功" : "最近一次测试失败" }}
           </div>
-          <div class="mt-1 text-gray-600">{{ lastTestResult.message }}</div>
-          <div v-if="lastTestResult.latencyMs" class="mt-1 text-xs text-gray-500">
+          <div class="redis-label mt-1">{{ lastTestResult.message }}</div>
+          <div v-if="lastTestResult.latencyMs" class="redis-muted mt-1 text-xs">
             耗时 {{ lastTestResult.latencyMs }} ms
           </div>
         </div>
@@ -288,20 +288,20 @@ watch(
     </VCard>
 
     <VCard :body-class="['!p-0']">
-      <div class="border-b border-gray-100 px-5 py-4">
+      <div class="redis-card-header px-5 py-4">
         <div class="flex items-start justify-between gap-4">
           <div>
-            <div class="text-base font-medium text-gray-900">插件 Redis 配置</div>
-            <div class="mt-1 text-sm text-gray-500">
+            <div class="redis-value text-base font-medium">插件 Redis 配置</div>
+            <div class="redis-muted mt-1 text-sm">
               填写后优先使用插件自己的 Redis；留空则自动回退到 Halo 全局配置。
             </div>
           </div>
           <VSpace class="shrink-0 redis-actions">
-            <VButton type="danger" @click="handleClear">
+            <VButton color="danger" @click="handleClear">
               清空
             </VButton>
             <VButton :loading="testing" @click="handleTest">测试连接</VButton>
-            <VButton type="primary" :loading="saving" @click="handleSubmit">保存</VButton>
+            <VButton color="primary" :loading="saving" @click="handleSubmit">保存</VButton>
           </VSpace>
         </div>
       </div>
@@ -350,38 +350,38 @@ watch(
     </VCard>
 
     <VCard :body-class="['!p-0']">
-      <div class="border-b border-gray-100 px-5 py-4">
-        <div class="text-base font-medium text-gray-900">Halo 全局 Redis 配置</div>
-        <div class="mt-1 text-sm text-gray-500">
+      <div class="redis-card-header px-5 py-4">
+        <div class="redis-value text-base font-medium">Halo 全局 Redis 配置</div>
+        <div class="redis-muted mt-1 text-sm">
           当插件配置留空时，将自动尝试复用以下配置。
         </div>
       </div>
 
-      <div class="divide-y divide-gray-100 px-5">
-        <div class="flex items-center justify-between py-4 text-sm">
-          <span class="text-gray-600">连接地址</span>
-          <span class="font-medium text-gray-900">{{ haloEndpoint }}</span>
+      <div class="redis-info-list px-5">
+        <div class="redis-info-row flex items-center justify-between py-4 text-sm">
+          <span class="redis-label">连接地址</span>
+          <span class="redis-value font-medium">{{ haloEndpoint }}</span>
         </div>
-        <div class="flex items-center justify-between py-4 text-sm">
-          <span class="text-gray-600">数据库</span>
-          <span class="font-medium text-gray-900">{{ status.haloConfig?.database ?? 0 }}</span>
+        <div class="redis-info-row flex items-center justify-between py-4 text-sm">
+          <span class="redis-label">数据库</span>
+          <span class="redis-value font-medium">{{ status.haloConfig?.database ?? 0 }}</span>
         </div>
-        <div class="flex items-center justify-between py-4 text-sm">
-          <span class="text-gray-600">halo.redis.enabled</span>
+        <div class="redis-info-row flex items-center justify-between py-4 text-sm">
+          <span class="redis-label">halo.redis.enabled</span>
           <VStatusDot
-            :state="status.haloConfig?.enabled ? 'success' : 'default'"
+            :color="status.haloConfig?.enabled ? 'success' : 'default'"
             :text="status.haloConfig?.enabled ? '已启用' : '未启用'"
           />
         </div>
-        <div class="flex items-center justify-between py-4 text-sm">
-          <span class="text-gray-600">session store</span>
-          <span class="font-medium text-gray-900">
+        <div class="redis-info-row flex items-center justify-between py-4 text-sm">
+          <span class="redis-label">session store</span>
+          <span class="redis-value font-medium">
             {{ status.haloConfig?.sessionStoreType || "in-memory" }}
           </span>
         </div>
-        <div class="flex items-center justify-between py-4 text-sm">
-          <span class="text-gray-600">密码状态</span>
-          <span class="font-medium text-gray-900">
+        <div class="redis-info-row flex items-center justify-between py-4 text-sm">
+          <span class="redis-label">密码状态</span>
+          <span class="redis-value font-medium">
             {{ status.haloConfig?.passwordConfigured ? "已配置" : "未配置" }}
           </span>
         </div>
@@ -391,7 +391,35 @@ watch(
 </template>
 
 <style scoped>
-.redis-actions :deep(button) {
-  min-width: 112px;
+@layer halo-plugins.lottery {
+  .redis-panel {
+    border-radius: var(--ui-radius-md);
+    border: 1px solid var(--ui-color-border);
+    background-color: var(--ui-color-surface-subtle);
+  }
+
+  .redis-card-header {
+    border-bottom: 1px solid var(--ui-color-border);
+  }
+
+  .redis-info-row + .redis-info-row {
+    border-top: 1px solid var(--ui-color-border);
+  }
+
+  .redis-label {
+    color: var(--ui-color-foreground-secondary);
+  }
+
+  .redis-value {
+    color: var(--ui-color-foreground);
+  }
+
+  .redis-muted {
+    color: var(--ui-color-foreground-muted);
+  }
+
+  .redis-actions :deep(button) {
+    min-width: 112px;
+  }
 }
 </style>

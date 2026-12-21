@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { VModal, VButton, VEmpty, VLoading } from "@halo-dev/components";
+import { VModal, VButton, VEmpty, VLoading, VTag } from "@halo-dev/components";
 import type { LotteryActivity, LotteryParticipant } from "@/api/generated";
 import { ref, watch } from "vue";
 import { lotteryParticipantApi } from "@/api";
@@ -67,38 +67,40 @@ const handleClose = () => {
         message="该活动还没有人参与"
       />
       <div v-else class="space-y-2">
-        <div class="mb-3 text-sm text-gray-500">
+        <div class="lottery-modal-summary mb-3 text-sm">
           共 {{ participants.length }} 人参与
         </div>
         <div
           v-for="participant in participants"
           :key="participant.metadata?.name"
-          class="flex items-center justify-between rounded-lg border p-3"
+          class="lottery-modal-row flex items-center justify-between p-3"
         >
           <div class="flex flex-col gap-1">
             <div class="flex items-center gap-2">
-              <span class="font-medium">
+              <span class="lottery-modal-name font-medium">
                 {{ participant.spec?.displayName || participant.spec?.email }}
               </span>
               <span
                 v-if="participant.spec?.username"
-                class="text-xs text-gray-400"
+                class="lottery-modal-subtle text-xs"
               >
                 @{{ participant.spec?.username }}
               </span>
-              <span
+              <VTag
                 v-if="participant.spec?.isWinner"
-                class="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-700"
+                color="warning"
+                variant="soft"
+                size="sm"
               >
                 🎁 {{ participant.spec?.prizeName }}
-              </span>
+              </VTag>
             </div>
-            <span class="text-xs text-gray-500">
+            <span class="lottery-modal-muted text-xs">
               {{ participant.spec?.email }}
             </span>
           </div>
           <div class="text-right">
-            <span class="text-xs text-gray-400">
+            <span class="lottery-modal-subtle text-xs">
               {{ utils.date.format(participant.spec?.participateTime) }}
             </span>
           </div>
@@ -112,8 +114,29 @@ const handleClose = () => {
 </template>
 
 <style scoped>
-.participants-modal {
-  max-height: 400px;
-  overflow-y: auto;
+@layer halo-plugins.lottery {
+  .participants-modal {
+    max-height: 400px;
+    overflow-y: auto;
+  }
+
+  .lottery-modal-summary,
+  .lottery-modal-muted {
+    color: var(--ui-color-foreground-muted);
+  }
+
+  .lottery-modal-subtle {
+    color: var(--ui-color-foreground-subtle);
+  }
+
+  .lottery-modal-name {
+    color: var(--ui-color-foreground);
+  }
+
+  .lottery-modal-row {
+    border: 1px solid var(--ui-color-border);
+    border-radius: var(--ui-radius-lg);
+    background-color: var(--ui-color-surface);
+  }
 }
 </style>

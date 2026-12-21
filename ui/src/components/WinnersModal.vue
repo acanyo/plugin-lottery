@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { VModal, VButton, VEmpty, VLoading } from "@halo-dev/components";
+import { VModal, VButton, VEmpty, VLoading, VTag } from "@halo-dev/components";
 import type { LotteryActivity, LotteryParticipant } from "@/api/generated";
 import { ref, watch } from "vue";
 import { lotteryParticipantApi } from "@/api";
@@ -71,29 +71,29 @@ const handleClose = () => {
         <div
           v-for="participant in participants"
           :key="participant.metadata?.name"
-          class="flex items-center justify-between rounded-lg border p-4"
+          class="lottery-winner-row flex items-center justify-between p-4"
         >
           <div class="flex flex-col gap-1">
             <div class="flex items-center gap-2">
-              <span class="font-medium">
+              <span class="lottery-winner-name font-medium">
                 {{ participant.spec?.displayName || participant.spec?.email }}
               </span>
               <span
                 v-if="participant.spec?.username"
-                class="text-xs text-gray-400"
+                class="lottery-winner-subtle text-xs"
               >
                 @{{ participant.spec?.username }}
               </span>
             </div>
-            <span class="text-xs text-gray-500">
+            <span class="lottery-winner-muted text-xs">
               {{ participant.spec?.email }}
             </span>
           </div>
           <div class="flex flex-col items-end gap-1">
-            <span class="rounded bg-amber-100 px-2 py-0.5 text-sm font-medium text-amber-700">
+            <VTag color="warning" variant="soft" size="sm">
               🎁 {{ participant.spec?.prizeName }}
-            </span>
-            <span class="text-xs text-gray-400">
+            </VTag>
+            <span class="lottery-winner-subtle text-xs">
               {{ utils.date.format(participant.spec?.winTime) }}
             </span>
           </div>
@@ -107,8 +107,28 @@ const handleClose = () => {
 </template>
 
 <style scoped>
-.winners-modal {
-  max-height: 400px;
-  overflow-y: auto;
+@layer halo-plugins.lottery {
+  .winners-modal {
+    max-height: 400px;
+    overflow-y: auto;
+  }
+
+  .lottery-winner-row {
+    border: 1px solid var(--ui-color-border);
+    border-radius: var(--ui-radius-lg);
+    background-color: var(--ui-color-surface);
+  }
+
+  .lottery-winner-name {
+    color: var(--ui-color-foreground);
+  }
+
+  .lottery-winner-muted {
+    color: var(--ui-color-foreground-muted);
+  }
+
+  .lottery-winner-subtle {
+    color: var(--ui-color-foreground-subtle);
+  }
 }
 </style>
