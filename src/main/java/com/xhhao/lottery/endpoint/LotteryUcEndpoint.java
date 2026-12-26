@@ -53,8 +53,8 @@ public class LotteryUcEndpoint implements CustomEndpoint {
     }
 
     private Mono<ServerResponse> listMyWinnings(ServerRequest request) {
-        int page = request.queryParam("page").map(Integer::parseInt).orElse(1);
-        int size = request.queryParam("size").map(Integer::parseInt).orElse(20);
+        int page = Math.max(1, request.queryParam("page").map(Integer::parseInt).orElse(1));
+        int size = Math.min(100, Math.max(1, request.queryParam("size").map(Integer::parseInt).orElse(20)));
         
         return getCurrentUserIdentifiers()
             .flatMap(identifiers -> {
@@ -64,7 +64,7 @@ public class LotteryUcEndpoint implements CustomEndpoint {
                             return false;
                         }
                         return identifiers.username().equals(spec.getUsername()) 
-                            || (spec.getEmail() != null && identifiers.email().equalsIgnoreCase(spec.getEmail()));
+                            || (!identifiers.email().isBlank() && spec.getEmail() != null && identifiers.email().equalsIgnoreCase(spec.getEmail()));
                     }, null, page, size);
             })
             .flatMap(result -> ServerResponse.ok().bodyValue(result))
@@ -72,8 +72,8 @@ public class LotteryUcEndpoint implements CustomEndpoint {
     }
 
     private Mono<ServerResponse> listMyParticipations(ServerRequest request) {
-        int page = request.queryParam("page").map(Integer::parseInt).orElse(1);
-        int size = request.queryParam("size").map(Integer::parseInt).orElse(20);
+        int page = Math.max(1, request.queryParam("page").map(Integer::parseInt).orElse(1));
+        int size = Math.min(100, Math.max(1, request.queryParam("size").map(Integer::parseInt).orElse(20)));
         
         return getCurrentUserIdentifiers()
             .flatMap(identifiers -> {
@@ -83,7 +83,7 @@ public class LotteryUcEndpoint implements CustomEndpoint {
                             return false;
                         }
                         return identifiers.username().equals(spec.getUsername()) 
-                            || (spec.getEmail() != null && identifiers.email().equalsIgnoreCase(spec.getEmail()));
+                            || (!identifiers.email().isBlank() && spec.getEmail() != null && identifiers.email().equalsIgnoreCase(spec.getEmail()));
                     }, null, page, size);
             })
             .flatMap(result -> ServerResponse.ok().bodyValue(result))

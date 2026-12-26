@@ -16,7 +16,11 @@ import run.halo.app.core.extension.endpoint.CustomEndpoint;
 import run.halo.app.extension.GroupVersion;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
 
 import static org.springdoc.core.fn.builders.apiresponse.Builder.responseBuilder;
 import static org.springdoc.core.fn.builders.parameter.Builder.parameterBuilder;
@@ -115,7 +119,7 @@ public class LotteryPublicEndpoint implements CustomEndpoint {
                     resp.setState(activity.getStatus().getState());
                     resp.setParticipantCount(activity.getStatus().getParticipantCount());
                     if (activity.getStatus().getState() == LotteryActivity.State.DRAWN) {
-                        resp.setWinners(activity.getStatus().getWinners());
+                        resp.setWinners(sanitizeWinners(activity.getStatus().getWinners()));
                     }
                 }
                 return ServerResponse.ok().bodyValue(resp);
@@ -337,27 +341,117 @@ public class LotteryPublicEndpoint implements CustomEndpoint {
                 if (body.getEmail() == null || body.getEmail().isBlank()) {
                     return Mono.error(new IllegalArgumentException("邮箱不能为空"));
                 }
-                return lotteryService.findByActivityAndEmail(name, body.getEmail());
+                if (body.getVerificationCode() == null || body.getVerificationCode().isBlank()) {
+                    var resp = new ParticipateResponse();
+                    resp.setSuccess(false);
+                    resp.setMessage("请先获取并输入邮箱验证码");
+                    resp.setNeedVerification(true);
+                    return ServerResponse.ok().bodyValue(resp);
+                }
+                return emailVerificationService.verifyCode(body.getEmail(), name, body.getVerificationCode())
+                    .flatMap(valid -> {
+                        if (!Boolean.TRUE.equals(valid)) {
+                            var resp = new ParticipateResponse();
+                            resp.setSuccess(false);
+                            resp.setMessage("验证码错误或已过期");
+                            resp.setNeedVerification(true);
+                            return ServerResponse.ok().bodyValue(resp);
+                        }
+                        return lotteryService.findByActivityAndEmail(name, body.getEmail())
+                            .flatMap(p -> {
+                                var resp = new ParticipateResponse();
+                                resp.setSuccess(true);
+                                resp.setMessage("找回成功");
+                                resp.setToken(p.getSpec().getToken());
+                                return ServerResponse.ok().bodyValue(resp);
+                            })
+                            .switchIfEmpty(Mono.defer(() -> {
+                                var resp = new ParticipateResponse();
+                                resp.setSuccess(false);
+                                resp.setMessage("未找到参与记录");
+                                return ServerResponse.ok().bodyValue(resp);
+                            }));
+                    });
             })
-            .flatMap(p -> {
-                var resp = new ParticipateResponse();
-                resp.setSuccess(true);
-                resp.setMessage("找回成功");
-                resp.setToken(p.getSpec().getToken());
-                return ServerResponse.ok().bodyValue(resp);
-            })
-            .switchIfEmpty(Mono.defer(() -> {
-                var resp = new ParticipateResponse();
-                resp.setSuccess(false);
-                resp.setMessage("未找到参与记录");
-                return ServerResponse.ok().bodyValue(resp);
-            }))
             .onErrorResume(e -> {
                 var resp = new ParticipateResponse();
                 resp.setSuccess(false);
                 resp.setMessage(e.getMessage());
                 return ServerResponse.ok().bodyValue(resp);
             });
+    }
+
+    private static final Pattern PURE_DIGITS_PATTERN = Pattern.compile("^\\+?\\d{7,}$");
+    private static final Pattern EMBEDDED_DIGITS_PATTERN = Pattern.compile("\\d{7,}");
+
+    static List<PublicWinner> sanitizeWinners(List<LotteryActivity.Winner> winners) {
+        if (winners == null || winners.isEmpty()) {
+            return List.of();
+        }
+        List<PublicWinner> result = new ArrayList<>(winners.size());
+        Map<String, Integer> seenCounts = new HashMap<>();
+        for (LotteryActivity.Winner winner : winners) {
+            if (winner == null) {
+                continue;
+            }
+            String masked = maskIdentifier(winner.getIdentifier());
+            int count = seenCounts.merge(masked, 1, Integer::sum);
+            String displayIdentifier = count == 1 ? masked : masked + " #" + count;
+            PublicWinner publicWinner = new PublicWinner();
+            publicWinner.setIdentifier(displayIdentifier);
+            publicWinner.setPrizeName(winner.getPrizeName());
+            publicWinner.setWinTime(winner.getWinTime());
+            result.add(publicWinner);
+        }
+        return result;
+    }
+
+    static String maskIdentifier(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return "***";
+        }
+        String value = raw.trim();
+        int atIndex = value.indexOf('@');
+        if (atIndex > 0 && atIndex < value.length() - 1) {
+            String local = value.substring(0, atIndex);
+            String domain = value.substring(atIndex);
+            if (local.length() <= 1) {
+                return "*".concat("***").concat(domain);
+            }
+            if (local.length() <= 3) {
+                return local.charAt(0) + "***" + domain;
+            }
+            return local.substring(0, 2) + "***" + local.charAt(local.length() - 1) + domain;
+        }
+        if (PURE_DIGITS_PATTERN.matcher(value).matches()) {
+            return maskDigits(value);
+        }
+        String scrubbed = EMBEDDED_DIGITS_PATTERN.matcher(value).replaceAll(m -> maskDigits(m.group()));
+        if (scrubbed.contains("*")) {
+            return scrubbed;
+        }
+        int len = scrubbed.length();
+        if (len <= 1) {
+            return "*";
+        }
+        if (len == 2) {
+            return scrubbed.charAt(0) + "*";
+        }
+        if (len <= 4) {
+            return scrubbed.charAt(0) + "**" + scrubbed.charAt(len - 1);
+        }
+        return scrubbed.substring(0, 2) + "***" + scrubbed.substring(len - 2);
+    }
+
+    private static String maskDigits(String digits) {
+        int len = digits.length();
+        if (len >= 11) {
+            return digits.substring(0, 3) + "******" + digits.substring(len - 2);
+        }
+        if (len >= 7) {
+            return digits.substring(0, 2) + "****" + digits.substring(len - 2);
+        }
+        return "***";
     }
 
     private String getClientIp(ServerRequest request) {
@@ -443,6 +537,7 @@ public class LotteryPublicEndpoint implements CustomEndpoint {
     @Data
     public static class RecoverRequest {
         private String email;
+        private String verificationCode;
     }
 
     @Data
@@ -478,9 +573,16 @@ public class LotteryPublicEndpoint implements CustomEndpoint {
         private LotteryActivity.State state;
         private Integer participantCount;
         private List<LotteryActivity.Prize> prizes;
-        private List<LotteryActivity.Winner> winners;
+        private List<PublicWinner> winners;
         /** 谢谢参与格子数量（大转盘/刮刮乐使用） */
         private Integer thankYouSlots;
+    }
+
+    @Data
+    public static class PublicWinner {
+        private String identifier;
+        private String prizeName;
+        private Instant winTime;
     }
 
     @Data
